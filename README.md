@@ -1,4 +1,4 @@
-# The Zen Terminal v2.1
+# The Zen Terminal v2.2
 
 A minimalist task manager inspired by retro terminal aesthetics and the philosophy of Deep Work. The application provides a "zen" environment for organizing thoughts without distractions. Now available as an installable desktop application.
 
@@ -14,7 +14,7 @@ The Zen Terminal operates as a web-based command-line simulation. All interactio
 *   **Focus & Break Modes:** Optimized for Deep Work with Matrix concentration mode and a Breathing exercise mode for breaks.
 *   **Visual Themes:** Switch between classic **Green**, **Amber**, and **Cyan** color schemes.
 *   **Command History:** Navigate through previous commands using Up/Down arrows (synced to cloud).
-*   **Data Persistence:** Automatic local saving (LocalStorage) with manual Cloud sync.
+*   **Data Persistence:** Automatic local saving (LocalStorage) with manual Cloud sync (plus auto-sync when the tab is hidden or closed).
 *   **Batch Actions:** Support for adding multiple tasks at once.
 *   **Tagging System:** Organize tasks with `@tags` and filter them easily.
 
@@ -34,8 +34,13 @@ The following commands are available to control the application:
 *   **`add [text] [@tag]`**
     *   Adds a new task.
     *   Supports tags for organization (e.g., `@work`, `@home`).
+    *   Supports priority marks `!`, `!!` or `!!!` at the start or end of the text.
     *   Supports adding multiple tasks at once, separated by a semicolon.
-    *   *Example:* `add Buy milk @home; Finish report @work`
+    *   *Example:* `add Buy milk @home; !!! Finish report @work`
+
+*   **`edit [id] [new text]`**
+    *   Replaces the text (and priority marks) of an existing task.
+    *   *Example:* `edit 2 Finish report today !!`
 
 *   **`list`**
     *   Displays a list of all tasks.
@@ -52,6 +57,10 @@ The following commands are available to control the application:
 
 *   **`undo`**
     *   Reverts the last change (a lifesaver for accidentally deleted tasks).
+
+*   **`memo [text]`, `memo list` or `memo clear`**
+    *   Records a quick thought, lists all memos (newest first), or deletes them all.
+    *   *Example:* `memo Call the dentist`
 
 ### Productivity & Visuals
 
@@ -94,10 +103,10 @@ The following commands are available to control the application:
 
 ### Cloud & Data
 
-*   **`login`**
+*   **`signin`**
     *   Initiates Google Login and connects to the cloud.
 
-*   **`logout`**
+*   **`signout`**
     *   Disconnects from the cloud and returns to local mode.
 
 *   **`sync`**
@@ -113,6 +122,9 @@ The following commands are available to control the application:
 
 *   **`clear`**
     *   Clears the terminal screen.
+
+*   **`zenfetch`**
+    *   Shows system info, task counts and a zen quote (also shown on startup).
 
 *   **`help`**
     *   Displays a quick overview of commands.

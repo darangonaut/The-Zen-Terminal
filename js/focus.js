@@ -83,7 +83,7 @@ export function stopFocus(finished = false) {
     if (finished) {
         playSuccessSound();
         notifyFocusComplete(currentTaskName);
-        term.writeln('[SYSTEM]: Cas vyprsal. Dobra praca.');
+        term.writeln('[SYSTEM]: Time is up. Good work.');
     } else {
         term.writeln('[SYSTEM]: Focus mode interrupted.');
     }

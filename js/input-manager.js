@@ -209,12 +209,16 @@ export class InputManager {
             case '\t': // Tab handled by custom handler
                 break;
             default:
-                if (e >= ' ' && e <= '~') {
-                    // Insert character at cursorIndex
-                    this.inputBuffer = this.inputBuffer.slice(0, this.cursorIndex) + 
-                                     e + 
+                // Accept any printable text (incl. non-ASCII letters and pasted
+                // strings); ignore escape sequences and strip control characters.
+                if (!e.startsWith('\u001b')) {
+                    const text = e.replace(/[\u0000-\u001f\u007f]/g, '');
+                    if (text.length === 0) break;
+                    // Insert text at cursorIndex
+                    this.inputBuffer = this.inputBuffer.slice(0, this.cursorIndex) +
+                                     text +
                                      this.inputBuffer.slice(this.cursorIndex);
-                    this.cursorIndex += e.length;
+                    this.cursorIndex += text.length;
                     this.renderLine();
                 }
         }

@@ -40,7 +40,7 @@ export function logicAdd(args) {
         if (match) {
             const marks = match[1] || match[2];
             priority = marks.length;
-            cleanText = cleanText.replace(marks, '').trim();
+            cleanText = cleanText.replace(priorityRegex, '').trim();
         }
 
         const task = {
@@ -84,7 +84,8 @@ export function logicList(args) {
         return { success: true, type: 'list_tags', data: Array.from(tags) };
     } 
     else if (args && args.startsWith('@')) {
-        const filtered = state.tasks.filter(t => t.text.includes(args));
+        const tagLower = args.toLowerCase();
+        const filtered = state.tasks.filter(t => (t.text.match(/@\w+/g) || []).some(tag => tag.toLowerCase() === tagLower));
         if (filtered.length === 0) {
             return info(`No tasks found with tag ${args}`);
         }
@@ -144,7 +145,7 @@ export function logicEdit(args) {
     if (match) {
         const marks = match[1] || match[2];
         priority = marks.length;
-        newText = newText.replace(marks, '').trim();
+        newText = newText.replace(priorityRegex, '').trim();
     } else {
         // If no marks provided, we could either keep old priority or reset it.
         // Let's keep the old one if no marks are provided, 
@@ -207,7 +208,10 @@ export function logicRm(args) {
 
 export function logicUndo() {
     if (state.previousTasks) {
-        state.tasks = JSON.parse(JSON.stringify(state.previousTasks));
+        const snapshot = state.previousTasks;
+        state.tasks = snapshot.tasks;
+        state.archive = snapshot.archive;
+        state.totalCompleted = snapshot.totalCompleted;
         state.previousTasks = null;
         return success('Time loop closed. Last change reverted.');
     } else {

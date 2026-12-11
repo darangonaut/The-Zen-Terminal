@@ -120,7 +120,7 @@ export function getCurrentUser() {
 // Manual sync function - call this explicitly to save to cloud
 export async function manualSync() {
     if (!currentUser) {
-        return { success: false, message: 'Not logged in. Use "login" first.' };
+        return { success: false, message: 'Not logged in. Use "signin" first.' };
     }
     try {
         await saveUserData(currentUser);
@@ -138,7 +138,6 @@ export async function loginUser() {
         currentUser = user;
         updatePrompt(user);
         term.writeln(`[SYSTEM]: Authentication successful. Identity: ${user.email}`);
-        term.write(`\r\n${state.prompt}`);
     } catch (error) {
         term.writeln(`[ERROR]: Login failed. ${error.message}`);
     }

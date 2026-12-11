@@ -1,9 +1,11 @@
-const CACHE_NAME = 'zen-terminal-v1';
+const CACHE_NAME = 'zen-terminal-v2';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
     './style.css',
     './manifest.json',
+    './images/icon-192.png',
+    './images/icon-512.png',
     './js/main.js',
     './js/terminal.js',
     './js/state.js',
@@ -21,8 +23,16 @@ const ASSETS_TO_CACHE = [
     // External libraries (cache them so they work offline)
     'https://cdn.jsdelivr.net/npm/xterm@5.1.0/css/xterm.css',
     'https://cdn.jsdelivr.net/npm/xterm@5.1.0/lib/xterm.js',
-    'https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.7.0/lib/xterm-addon-fit.js'
+    'https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.7.0/lib/xterm-addon-fit.js',
+    // Firebase SDK modules imported by auth.js / firebase-config.js.
+    // Without them the module graph fails to load offline.
+    'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js',
+    'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js',
+    'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'
 ];
+
+// Versioned, immutable CDN files are safe to serve cache-first.
+const CDN_HOSTS = ['cdn.jsdelivr.net', 'www.gstatic.com'];
 
 // 1. Install Service Worker & Cache Assets
 self.addEventListener('install', (event) => {
@@ -33,14 +43,36 @@ self.addEventListener('install', (event) => {
     );
 });
 
-// 2. Serve from Cache (Offline Support)
+// 2. Serve requests
+// - App files: network first (so updates reach users), cache as offline fallback.
+// - Pinned CDN files: cache first.
+// - Everything else (Firebase/Firestore API calls, POSTs): untouched.
 self.addEventListener('fetch', (event) => {
-    event.respondWith(
-        caches.match(event.request).then((response) => {
-            // Return cached response if found, else fetch from network
-            return response || fetch(event.request);
-        })
-    );
+    const request = event.request;
+    if (request.method !== 'GET') return;
+
+    const url = new URL(request.url);
+
+    if (url.origin === self.location.origin) {
+        event.respondWith(
+            fetch(request)
+                .then((response) => {
+                    if (response.ok) {
+                        const copy = response.clone();
+                        caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+                    }
+                    return response;
+                })
+                .catch(() => caches.match(request, { ignoreSearch: true }))
+        );
+        return;
+    }
+
+    if (CDN_HOSTS.includes(url.hostname)) {
+        event.respondWith(
+            caches.match(request).then((response) => response || fetch(request))
+        );
+    }
 });
 
 // 3. Update Service Worker (Cleanup old caches)

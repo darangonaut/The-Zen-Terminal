@@ -170,8 +170,14 @@ export function resetCloudState() {
 
 // 5. Utility: Save Snapshot (for Undo)
 // This remains manual because "when to snapshot" is a business decision
+// Archive and the completed counter are included so that undoing "done" or
+// "rm done" doesn't leave inflated stats or duplicated archive entries.
 export function saveStateSnapshot() {
-    state.previousTasks = JSON.parse(JSON.stringify(state.tasks));
+    state.previousTasks = JSON.parse(JSON.stringify({
+        tasks: state.tasks,
+        archive: state.archive,
+        totalCompleted: state.totalCompleted
+    }));
 }
 
 // 6. Utility: Add to History

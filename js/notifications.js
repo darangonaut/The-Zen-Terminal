@@ -74,7 +74,7 @@ export function sendNotification(title, body, tag = 'zen-terminal') {
     try {
         const notification = new Notification(title, {
             body: body,
-            icon: './icons/icon-192x192.png',
+            icon: './images/icon-192.png',
             tag: tag,
             requireInteraction: false
         });
