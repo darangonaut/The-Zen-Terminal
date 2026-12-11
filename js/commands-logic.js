@@ -103,6 +103,10 @@ export function logicDone(args) {
     }
     const task = state.tasks.find(t => t.id === id);
     if (task) {
+        // Only the first transition to done counts toward totalCompleted.
+        if (task.done) {
+            return info(`Task ${id} is already completed.`);
+        }
         saveStateSnapshot();
         task.done = true;
         task.completedAt = Date.now();

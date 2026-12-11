@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zen-terminal-v2';
+const CACHE_NAME = 'zen-terminal-v3';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
@@ -20,12 +20,18 @@ const ASSETS_TO_CACHE = [
     './js/audio.js',
     './js/notifications.js',
     './js/firebase-config.js',
+    './js/choice.js',
+    './js/merge.js',
     // External libraries (cache them so they work offline)
     'https://cdn.jsdelivr.net/npm/xterm@5.1.0/css/xterm.css',
     'https://cdn.jsdelivr.net/npm/xterm@5.1.0/lib/xterm.js',
-    'https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.7.0/lib/xterm-addon-fit.js',
-    // Firebase SDK modules imported by auth.js / firebase-config.js.
-    // Without them the module graph fails to load offline.
+    'https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.7.0/lib/xterm-addon-fit.js'
+];
+
+// Firebase SDK modules imported by auth.js / firebase-config.js. Without them
+// the module graph fails to load offline, but they are cached best-effort so a
+// single failed fetch can't break the whole install (cache.addAll is atomic).
+const OPTIONAL_ASSETS = [
     'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js',
     'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js',
     'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'
@@ -37,9 +43,12 @@ const CDN_HOSTS = ['cdn.jsdelivr.net', 'www.gstatic.com'];
 // 1. Install Service Worker & Cache Assets
 self.addEventListener('install', (event) => {
     event.waitUntil(
-        caches.open(CACHE_NAME).then((cache) => {
-            return cache.addAll(ASSETS_TO_CACHE);
-        })
+        caches.open(CACHE_NAME).then((cache) =>
+            // App shell: atomic. Firebase modules: individually, failures ignored.
+            cache.addAll(ASSETS_TO_CACHE).then(() =>
+                Promise.allSettled(OPTIONAL_ASSETS.map((url) => cache.add(url)))
+            )
+        )
     );
 });
 

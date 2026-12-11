@@ -7,6 +7,7 @@ import { playKeySound } from './audio.js';
 import { themeSelectionActive, handleThemeInput } from './theme.js';
 import { isFocusActive, handleFocusInput, resizeMatrix } from './focus.js';
 import { isBreakActive, handleBreakInput } from './break.js';
+import { isChoiceActive, handleChoiceInput } from './choice.js';
 
 export class InputManager {
     constructor(term, fitAddon) {
@@ -139,6 +140,12 @@ export class InputManager {
             // Sound Feedback
             if (e.length === 1 && e.charCodeAt(0) >= 32) {
                 playKeySound();
+            }
+
+            // 0. Pending one-key question (e.g. sign-in data conflict)
+            if (isChoiceActive()) {
+                handleChoiceInput(e);
+                return;
             }
 
             // 1. Theme Selection Mode
