@@ -113,6 +113,7 @@ The following commands are available to control the application:
     *   Manually saves your data to the cloud.
     *   Use this after making changes you want to persist across devices.
     *   Data is also automatically synced when closing the browser tab.
+    *   Nothing is uploaded until your cloud data has been loaded; if loading failed, `sync` tries to load it again first.
     *   *Example:* `sync`
 
 *   **`whoami`**
@@ -128,6 +129,14 @@ The following commands are available to control the application:
 
 *   **`help`**
     *   Displays a quick overview of commands.
+
+## Tests
+
+Node 20 or later, no dependencies:
+
+```
+node --import ./test/register.mjs --test test/*.test.mjs
+```
 
 ## Keyboard Shortcuts
 

@@ -172,7 +172,7 @@ export const commandRegistry = [
         usage: 'sync',
         execute: async () => {
             term.writeln('[SYSTEM]: Syncing to cloud...');
-            const result = await manualSync();
+            const result = await manualSync({ retryLoad: true });
             return result;
         }
     },

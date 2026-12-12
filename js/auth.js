@@ -23,9 +23,17 @@ function createCloudDataPromise() {
     });
 }
 
-// Wait for cloud data to be loaded (call this before showing UI if logged in)
+// Wait for the first cloud load (call this before showing UI if logged in).
+// Resolves true when cloud data was loaded, false when the load failed.
 export function waitForCloudData() {
-    return cloudDataPromise || Promise.resolve();
+    return cloudDataPromise || Promise.resolve(true);
+}
+
+function resolveStartup(ok) {
+    if (cloudDataResolver) {
+        cloudDataResolver(ok);
+        cloudDataResolver = null;
+    }
 }
 
 export function initAuth() {
@@ -48,24 +56,31 @@ export function initAuth() {
                 unsubscribeSnapshot = null;
             }
             // Resolve promise for non-logged in users
-            if (cloudDataResolver) {
-                cloudDataResolver();
-                cloudDataResolver = null;
-            }
+            resolveStartup(true);
         }
     });
 }
 
 // First cloud load for a user. Shared by onAuthStateChanged and loginUser so
 // the fetch (and a possible conflict question) happens only once.
+// Resolves true once cloud data is loaded and reconciled. Writes to the cloud
+// stay blocked until then: if the read fails, local data must never overwrite
+// a cloud document we haven't seen. A failed load can be retried.
 function ensureInitialSync(user) {
     if (!initialSync || initialSync.uid !== user.uid) {
         initialSyncDone = false;
-        const promise = fetchCloudDataOnce(user).then(() => {
+        const entry = { uid: user.uid };
+        entry.promise = fetchCloudDataOnce(user).then(() => {
+            if (initialSync !== entry) return false; // signed out meanwhile
             initialSyncDone = true;
             startCloudListener(user);
+            return true;
+        }, (error) => {
+            console.error("Error fetching cloud data:", error);
+            if (initialSync === entry) initialSync = null; // allow a retry
+            return false;
         });
-        initialSync = { uid: user.uid, promise };
+        initialSync = entry;
     }
     return initialSync.promise;
 }
@@ -108,7 +123,9 @@ async function reconcileWithCloud(user, data) {
 }
 
 // One-time fetch of cloud data (used on initial load and sign-in)
+// Throws when the cloud can't be read.
 async function fetchCloudDataOnce(user) {
+    let ok = false;
     try {
         const docRef = doc(db, "users", user.uid);
         const docSnap = await getDoc(docRef);
@@ -120,14 +137,10 @@ async function fetchCloudDataOnce(user) {
                 applyTheme(state.currentTheme);
             }
         }
-    } catch (error) {
-        console.error("Error fetching cloud data:", error);
+        ok = true;
     } finally {
         // Resolve the startup promise either way so the app isn't blocked
-        if (cloudDataResolver) {
-            cloudDataResolver();
-            cloudDataResolver = null;
-        }
+        resolveStartup(ok);
     }
 }
 
@@ -172,14 +185,22 @@ export function getCurrentUser() {
     return currentUser;
 }
 
-// Manual sync function - call this explicitly to save to cloud
-export async function manualSync() {
+// Manual sync function - call this explicitly to save to cloud.
+// retryLoad: if the first cloud load failed, try loading again first
+// (only for the "sync" command; it may ask about conflicts).
+export async function manualSync({ retryLoad = false } = {}) {
     if (!currentUser) {
         return { success: false, message: 'Not logged in. Use "signin" first.' };
     }
     if (!initialSyncDone) {
         // Don't overwrite cloud data before it has been loaded/reconciled
-        return { success: false, message: 'Cloud data not loaded yet. Try again in a moment.' };
+        if (initialSync || !retryLoad) {
+            return { success: false, message: 'Cloud data not loaded yet. Try again in a moment.' };
+        }
+        const loaded = await ensureInitialSync(currentUser);
+        if (!loaded) {
+            return { success: false, message: 'Could not load cloud data. Nothing was uploaded.' };
+        }
     }
     try {
         await saveUserData(currentUser);
@@ -197,7 +218,9 @@ export async function loginUser() {
         currentUser = user;
         updatePrompt(user);
         term.writeln(`[SYSTEM]: Authentication successful. Identity: ${user.email}`);
-        await ensureInitialSync(user);
+        if (!await ensureInitialSync(user)) {
+            term.writeln('[ERROR]: Could not load cloud data. Working locally; run "sync" to retry.');
+        }
     } catch (error) {
         term.writeln(`[ERROR]: Login failed. ${error.message}`);
     }

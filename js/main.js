@@ -41,8 +41,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     // If user was logged in, wait for cloud data before showing prompt
     if (hasCachedLogin()) {
         term.writeln('[SYSTEM]: Syncing with cloud...');
-        await waitForCloudData();
-        term.writeln('[SYSTEM]: Cloud data loaded.');
+        if (await waitForCloudData()) {
+            term.writeln('[SYSTEM]: Cloud data loaded.');
+        } else {
+            term.writeln('[ERROR]: Could not load cloud data. Working locally; run "sync" to retry.');
+        }
     }
 
     // Apply theme (may have been updated from cloud)
